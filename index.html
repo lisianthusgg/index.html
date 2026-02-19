@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+
+<title>Seul-Zone | Tienda K-Pop Oficial</title>
+
+<!-- Stripe (aún no se usa, pero lo dejamos como lo tenías) -->
+<script src="https://js.stripe.com/v3/"></script>
+
+<!-- VARIABLES GLOBALES -->
+<script>
+let usuarioLogueado = false;
+let correoUsuario = "";
+</script>
+
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI', sans-serif;
+    background:#f9f7fc;
+    color:#333;
+}
+
+header{
+    background:linear-gradient(90deg,#e0c3fc,#8ec5fc);
+    padding:25px;
+    text-align:center;
+    font-size:28px;
+    font-weight:bold;
+    color:#4a2c6d;
+}
+
+.beneficios{
+    text-align:center;
+    padding:10px;
+    background:white;
+    font-size:14px;
+}
+
+nav{
+    background:white;
+    text-align:center;
+    padding:12px;
+    position:sticky;
+    top:0;
+    box-shadow:0 2px 5px rgba(0,0,0,0.05);
+    z-index:10;
+}
+
+nav a{
+    margin:0 15px;
+    text-decoration:none;
+    font-weight:bold;
+    color:#7b5fc9;
+}
+
+section{
+    padding:40px;
+}
+
+.productos{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+    gap:20px;
+}
+
+.producto{
+    background:white;
+    border-radius:20px;
+    padding:15px;
+    text-align:center;
+    box-shadow:0 5px 15px rgba(0,0,0,0.05);
+    cursor:pointer;
+}
+
+.producto img{
+    width:100%;
+    aspect-ratio:1/1;
+    object-fit:cover;
+    border-radius:15px;
+}
+
+button{
+    margin-top:10px;
+    padding:8px;
+    width:100%;
+    border:none;
+    border-radius:10px;
+    background:#cdb4f6;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#ff9ad5;
+}
+
+.carrito{
+    position:fixed;
+    right:20px;
+    bottom:20px;
+    width:300px;
+    background:white;
+    border-radius:20px;
+    padding:15px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.1);
+    display:none;
+    max-height:450px;
+    overflow:auto;
+}
+
+.toggle-carrito{
+    position:fixed;
+    right:20px;
+    bottom:20px;
+    background:#ff9ad5;
+    border:none;
+    padding:15px;
+    border-radius:50%;
+    cursor:pointer;
+    color:white;
+}
+
+/* ===== MODALES ===== */
+.modal{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.4);
+    justify-content:center;
+    align-items:center;
+    z-index:20;
+}
+
+.modal-box{
+    background:white;
+    padding:25px;
+    border-radius:20px;
+    width:360px;
+}
+
+/* ===== DETALLE PRODUCTO (NUEVO) ===== */
+.producto-detalle{
+    text-align:center;
+}
+
+.producto-detalle img{
+    width:100%;
+    border-radius:15px;
+}
+
+.galeria{
+    display:flex;
+    gap:10px;
+    margin:10px 0;
+    justify-content:center;
+}
+
+.galeria img{
+    width:60px;
+    height:60px;
+    object-fit:cover;
+    border-radius:10px;
+    cursor:pointer;
+    border:2px solid #ddd;
+}
+
+.disponible{
+    color:green;
+    font-weight:bold;
+}
+
+.no-disponible{
+    color:red;
+    font-weight:bold;
+}
+</style>
+
+</head>
+<body>
+
+<!-- MODAL DETALLE DE PRODUCTO (NUEVO) -->
+<div class="modal" id="detalleProducto" onclick="cerrarDetalle()">
+  <div class="modal-box producto-detalle" onclick="event.stopPropagation()">
+
+    <img id="detalleImg" src="" class="img-principal">
+
+    <div class="galeria">
+      <img onclick="cambiarImg(0)">
+      <img onclick="cambiarImg(1)">
+    </div>
+
+    <h3 id="detalleNombre"></h3>
+    <p id="detalleDescripcion"></p>
+    <p><strong>Precio:</strong> $<span id="detallePrecio"></span></p>
+    <p id="detalleEstado"></p>
+
+    <button onclick="cerrarDetalle()">Cerrar</button>
+
+  </div>
+</div>
+<!-- CONFIRMACIÓN DE PEDIDO -->
+<div class="modal" id="emailModal" onclick="cerrarEmail()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <h3>📧 Confirmación de Pedido</h3>
+    <div class="email-box" id="emailContenido"></div>
+    <button onclick="cerrarEmail()">Cerrar</button>
+  </div>
+</div>
+
+<header>💜 Seul-Zone | Merch Oficial K-Pop 💜</header>
+
+<div class="beneficios">
+🚚 Envíos internacionales | 💯 Productos originales | 🔒 Pago seguro
+</div>
+
+<nav>
+  <a href="#bts">BTS</a>
+  <a href="#blackpink">BLACKPINK</a>
+  <a href="#straykids">Stray Kids</a>
+  <a href="#twice">TWICE</a>
+  <a href="#" id="loginBtn" onclick="abrirLogin()">Iniciar Sesión</a>
+</nav>
+<section id="bts">
+<h2>BTS Collection 💜</h2>
+
+<div class="productos">
+
+  <div class="producto" onclick="verProducto(
+    'Army Bomb',
+    1499.99,
+    ['imagenes/bts1.jpg','imagenes/bts1_2.jpg'],
+    true,
+    'Lightstick oficial BTS con Bluetooth y sincronización en conciertos.'
+  )">
+    <img src="imagenes/bts1.jpg">
+    <h4>Army Bomb</h4>
+    <p>$1,499.99</p>
+    <button onclick="event.stopPropagation();agregar('Army Bomb',1499.99,true)">
+      Agregar
+    </button>
+  </div>
+
+  <div class="producto" onclick="verProducto(
+    'Álbum Proof',
+    887.99,
+    ['imagenes/bts2.jpg','imagenes/bts2_2.jpg'],
+    true,
+    'Álbum Proof oficial con photobook, photocards y contenido exclusivo.'
+  )">
+    <img src="imagenes/bts2.jpg">
+    <h4>Álbum Proof</h4>
+    <p>$887.99</p>
+    <button onclick="event.stopPropagation();agregar('Álbum Proof',887.99,true)">
+      Agregar
+    </button>
+  </div>
+
+  <div class="producto" onclick="verProducto(
+    'Hoodie BTS',
+    479.99,
+    ['imagenes/bts3.jpg','imagenes/bts3_2.jpg'],
+    true,
+    'Hoodie BTS de algodón premium, edición oficial.'
+  )">
+    <img src="imagenes/bts3.jpg">
+    <h4>Hoodie BTS</h4>
+    <p>$479.99</p>
+    <button onclick="event.stopPropagation();agregar('Hoodie BTS',479.99,true)">
+      Agregar
+    </button>
+  </div>
+
+  <div class="producto" onclick="verProducto(
+    'Photocards BTS',
+    980.97,
+    ['imagenes/bts4.jpg','imagenes/bts4_2.jpg'],
+    true,
+    'Set oficial de photocards BTS, edición coleccionista.'
+  )">
+    <img src="imagenes/bts4.jpg">
+    <h4>Photocards</h4>
+    <p>$980.97</p>
+    <button onclick="event.stopPropagation();agregar('Photocards',980.97,true)">
+      Agregar
+    </button>
+  </div>
+
+</div>
+</section>
+<section id="blackpink">
+<h2>BLACKPINK</h2>
+
+<div class="productos">
+
+  <div class="producto" onclick="verProducto(
+    'Lightstick BLACKPINK',
+    1202.83,
+    ['imagenes/blackpink.jpg','imagenes/blackpink_2.jpg'],
+    true,
+    'Lightstick oficial BLACKPINK versión original.'
+  )">
+    <img src="imagenes/blackpink.jpg">
+    <h4>Lightstick</h4>
+    <p>$1,202.83</p>
+    <button onclick="event.stopPropagation();agregar('Lightstick BP',1202.83,false)">
+      Agregar
+    </button>
+  </div>
+
+</div>
+</section>
+
+<section id="straykids">
+<h2>Stray Kids</h2>
+
+<div class="productos">
+
+  <div class="producto" onclick="verProducto(
+    'Nachimbong',
+    1104.53,
+    ['imagenes/skz.jpg','imagenes/skz_2.jpg'],
+    true,
+    'Lightstick oficial Stray Kids con diseño original.'
+  )">
+    <img src="imagenes/skz.jpg">
+    <h4>Nachimbong</h4>
+    <p>$1,104.53</p>
+    <button onclick="event.stopPropagation();agregar('Nachimbong',1104.53,false)">
+      Agregar
+    </button>
+  </div>
+
+</div>
+</section>
+
+<section id="twice">
+<h2>TWICE</h2>
+
+<div class="productos">
+
+  <div class="producto" onclick="verProducto(
+    'Candy Bong',
+    998.99,
+    ['imagenes/twice.jpg','imagenes/twice_2.jpg'],
+    true,
+    'Candy Bong oficial TWICE, versión lightstick.'
+  )">
+    <img src="imagenes/twice.jpg">
+    <h4>Candy Bong</h4>
+    <p>$998.99</p>
+    <button onclick="event.stopPropagation();agregar('Candy Bong',998.99,false)">
+      Agregar
+    </button>
+  </div>
+
+  <!-- BOTÓN CARRITO -->
+  <button class="toggle-carrito" onclick="toggleCarrito()">
+    🛒 <span id="contadorCarrito">0</span>
+  </button>
+
+</div>
+</section>
+<!-- CARRITO -->
+<div class="carrito" id="carrito">
+  <h3>Tu Carrito</h3>
+  <div id="items"></div>
+  <p><strong>Total: $<span id="total">0</span></strong></p>
+  <button onclick="abrirPago()">Pagar</button>
+  <button onclick="vaciar()">Vaciar</button>
+</div>
+
+<!-- LOGIN -->
+<div class="modal" id="loginModal" onclick="cerrarLogin()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <h3>Iniciar Sesión</h3>
+    <input type="email" id="loginCorreo" placeholder="Correo">
+    <input type="password" placeholder="Contraseña">
+    <button onclick="cerrarLogin()">Entrar</button>
+  </div>
+</div>
+
+<!-- MODAL PAGO -->
+<div class="modal" id="pagoModal" onclick="cerrarPago()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+
+    <h3>Finalizar Compra</h3>
+
+    <input type="text" id="nombre" placeholder="Nombre completo">
+    <input type="text" id="direccion" placeholder="Dirección">
+
+    <select id="metodoPago">
+      <option value="transferencia">Transferencia</option>
+      <option value="deposito">Depósito</option>
+    </select>
+
+    <div id="transferenciaBox">
+      <p>
+        CLABE para pago:<br>
+        <strong>728969000165530595</strong><br>
+        Banco: STP / Spin OXXO
+      </p>
+
+      <label>Sube tu comprobante:</label>
+      <input type="file" id="comprobanteTransferencia" accept="image/*,.pdf">
+    </div>
+
+    <button onclick="procesarPago()">Confirmar Pago</button>
+    <button onclick="cerrarPago()" style="background:#ccc;color:#333;">
+      Cancelar
+    </button>
+
+  </div>
+</div>
+<script>
+/* ================= CARRITO ================= */
+let total = 0;
+let incluyeBTS = false;
+let contador = 0;
+
+function agregar(nombre, precio, esBTS){
+    let p = document.createElement("p");
+    p.textContent = nombre + " - $" + precio.toFixed(2);
+    document.getElementById("items").appendChild(p);
+
+    total += precio;
+    contador++;
+
+    document.getElementById("contadorCarrito").textContent = contador;
+
+    if(esBTS){
+        incluyeBTS = true;
+    }
+
+    document.getElementById("total").textContent = total.toFixed(2);
+}
+
+function toggleCarrito(){
+    let c = document.getElementById("carrito");
+    c.style.display = (c.style.display === "block") ? "none" : "block";
+}
+
+function vaciar(){
+    document.getElementById("items").innerHTML = "";
+    total = 0;
+    incluyeBTS = false;
+    contador = 0;
+    document.getElementById("contadorCarrito").textContent = 0;
+    document.getElementById("total").textContent = "0.00";
+}
+
+/* ================= LOGIN ================= */
+function abrirLogin(){
+    document.getElementById("loginModal").style.display = "flex";
+}
+
+function cerrarLogin(){
+    let correo = document.getElementById("loginCorreo").value.trim();
+
+    if(correo === ""){
+        alert("Ingresa tu correo");
+        return;
+    }
+
+    usuarioLogueado = true;
+    correoUsuario = correo;
+
+    document.getElementById("loginModal").style.display = "none";
+    document.getElementById("loginBtn").innerHTML = "HOLA 💜";
+    document.getElementById("loginBtn").onclick = null;
+}
+
+/* ================= PAGO ================= */
+function abrirPago(){
+    if(!usuarioLogueado){
+        alert("Debes iniciar sesión para continuar con la compra");
+        abrirLogin();
+        return;
+    }
+
+    if(total === 0){
+        alert("Carrito vacío");
+        return;
+    }
+
+    document.getElementById("pagoModal").style.display = "flex";
+}
+
+function cerrarPago(){
+    document.getElementById("pagoModal").style.display = "none";
+}
+
+function procesarPago(){
+    let nombre = document.getElementById("nombre").value.trim();
+    let direccion = document.getElementById("direccion").value.trim();
+    let metodo = document.getElementById("metodoPago").value;
+
+    if(nombre.length < 5 || direccion.length < 8){
+        alert("Completa correctamente tus datos");
+        return;
+    }
+
+    if(document.getElementById("comprobanteTransferencia").files.length === 0){
+        alert("Debes subir tu comprobante de pago");
+        return;
+    }
+
+    let pedidoNumero = Math.floor(Math.random() * 1000000);
+    let totalFinal = total.toFixed(2);
+
+    document.getElementById("pagoModal").style.display = "none";
+
+    document.getElementById("emailContenido").innerHTML =
+        "Hola <strong>" + nombre + "</strong>,<br><br>" +
+        "📦 Tu pedido <strong>#" + pedidoNumero + "</strong> fue recibido correctamente.<br><br>" +
+        "💳 Método de pago: <strong>" + metodo + "</strong><br>" +
+        "💰 Total pagado: <strong>$" + totalFinal + "</strong><br>" +
+        "📍 Dirección: " + direccion + "<br><br>" +
+        "⏳ Estado del pedido: <strong>Pago en verificación</strong><br><br>" +
+        "📧 Te enviaremos la confirmación y el <strong>código de rastreo</strong> al correo registrado una vez verificado el pago.<br><br>" +
+        "Gracias por comprar en <strong>Seul-Zone 💜</strong>";
+
+    document.getElementById("emailModal").style.display = "flex";
+
+    vaciar();
+}
+
+function cerrarEmail(){
+    document.getElementById("emailModal").style.display = "none";
+}
+
+/* ================= DETALLE DE PRODUCTO ================= */
+let imgsDetalle = [];
+
+function verProducto(nombre, precio, imagenes, disponible, descripcion){
+    imgsDetalle = imagenes;
+
+    document.getElementById("detalleImg").src = imagenes[0];
+    document.querySelectorAll(".galeria img")[0].src = imagenes[0];
+    document.querySelectorAll(".galeria img")[1].src = imagenes[1];
+
+    document.getElementById("detalleNombre").textContent = nombre;
+    document.getElementById("detallePrecio").textContent = precio.toFixed(2);
+    document.getElementById("detalleDescripcion").textContent = descripcion;
+
+    let estado = document.getElementById("detalleEstado");
+    if(disponible){
+        estado.textContent = "✔ Disponible";
+        estado.className = "disponible";
+    }else{
+        estado.textContent = "✖ No disponible";
+        estado.className = "no-disponible";
+    }
+
+    document.getElementById("detalleProducto").style.display = "flex";
+}
+
+function cambiarImg(i){
+    document.getElementById("detalleImg").src = imgsDetalle[i];
+}
+
+function cerrarDetalle(){
+    document.getElementById("detalleProducto").style.display = "none";
+}
+</script>
+
+</body>
+</html>
